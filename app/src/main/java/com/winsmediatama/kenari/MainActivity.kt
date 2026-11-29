@@ -52,13 +52,19 @@ private val Ink = Color(0xFF1D2A24)
 
 class MainActivity : ComponentActivity() {
     private var interstitial: InterstitialAd? = null
+    private val adPrefs by lazy { getSharedPreferences("ad_frequency", MODE_PRIVATE) }
+    private val appOpenCooldownMs = 6L * 60L * 60L * 1000L
+    private val interstitialCooldownMs = 10L * 60L * 1000L
+    private val interstitialEveryActions = 3
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MobileAds.initialize(this) {}
         loadInterstitial()
-        loadAppOpen()
-        setContent { KenariApp(onShowInterstitial = { showInterstitial() }) }
+        loadAppOpenWithCooldown()
+        setContent { KenariApp(onShowInterstitial = { onUserActionForInterstitial() }) }
     }
+
     private fun loadInterstitial() {
         InterstitialAd.load(this, "ca-app-pub-1254774552944426/3774492347", AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
@@ -66,6 +72,17 @@ class MainActivity : ComponentActivity() {
                 override fun onAdFailedToLoad(error: LoadAdError) { interstitial = null }
             })
     }
+
+    private fun onUserActionForInterstitial() {
+        val count = adPrefs.getInt("interstitial_action_count", 0) + 1
+        adPrefs.edit().putInt("interstitial_action_count", count).apply()
+        val lastShown = adPrefs.getLong("interstitial_last_shown", 0L)
+        val now = System.currentTimeMillis()
+        if (count < interstitialEveryActions || now - lastShown < interstitialCooldownMs) return
+        adPrefs.edit().putInt("interstitial_action_count", 0).putLong("interstitial_last_shown", now).apply()
+        showInterstitial()
+    }
+
     private fun showInterstitial() {
         val ad = interstitial ?: run { loadInterstitial(); return }
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
@@ -74,15 +91,22 @@ class MainActivity : ComponentActivity() {
         }
         ad.show(this)
     }
-    private fun loadAppOpen() {
+
+    private fun loadAppOpenWithCooldown() {
+        val lastShown = adPrefs.getLong("app_open_last_shown", 0L)
+        val now = System.currentTimeMillis()
+        if (now - lastShown < appOpenCooldownMs) return
         AppOpenAd.load(this, "ca-app-pub-1254774552944426/9533896500", AdRequest.Builder().build(),
             object : AppOpenAd.AppOpenAdLoadCallback() {
                 override fun onAdLoaded(ad: AppOpenAd) {
                     ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-                        override fun onAdDismissedFullScreenContent() { loadAppOpen() }
-                        override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) { loadAppOpen() }
+                        override fun onAdDismissedFullScreenContent() {}
+                        override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) {}
                     }
-                    if (!isFinishing) ad.show(this@MainActivity)
+                    if (!isFinishing && System.currentTimeMillis() - adPrefs.getLong("app_open_last_shown", 0L) >= appOpenCooldownMs) {
+                        adPrefs.edit().putLong("app_open_last_shown", System.currentTimeMillis()).apply()
+                        ad.show(this@MainActivity)
+                    }
                 }
                 override fun onAdFailedToLoad(error: LoadAdError) {}
             })
