@@ -48,5 +48,6 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("com.google.android.gms:play-services-ads:24.0.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
