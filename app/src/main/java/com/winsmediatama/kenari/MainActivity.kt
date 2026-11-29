@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,9 +28,11 @@ import androidx.lifecycle.ViewModelProvider
 import coil.compose.AsyncImage
 import com.winsmediatama.kenari.data.BirdEntity
 import com.winsmediatama.kenari.data.KenariViewModel
+import com.winsmediatama.kenari.data.BreedingAlarmEntity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.Calendar
 
 private val Forest = Color(0xFF173D32)
 private val Gold = Color(0xFFE2C36B)
@@ -47,6 +51,9 @@ private fun KenariApp() {
     val context = LocalContext.current
     val vm = remember { ViewModelProvider(context as ComponentActivity)[KenariViewModel::class.java] }
     val birds by vm.birds.collectAsState()
+    val breedingAlarms by vm.breedingAlarms.collectAsState()
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) { if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
     var tab by remember { mutableIntStateOf(0) }
     var edit by remember { mutableStateOf<BirdEntity?>(null) }
     var form by remember { mutableStateOf(false) }
@@ -64,7 +71,7 @@ private fun KenariApp() {
                 0 -> Home(birds, Modifier.padding(p), { edit = null; form = true }, { tab = it })
                 1 -> BirdList(birds, Modifier.padding(p), { edit = it; form = true }, { delete = it })
                 2 -> GenealogyPage(birds, Modifier.padding(p))
-                3 -> BasicPage("Breeding", "Berikutnya: pasangan, periode breeding, telur, inkubasi, dan data anakan.")
+                3 -> BreedingAlarmPage(birds, breedingAlarms, { vm.saveBreedingAlarm(it) { result -> result.onSuccess { } .onFailure { error = it.message } } }, { vm.deleteBreedingAlarm(it) })
                 else -> BasicPage("Lainnya", "Katalog jenis • Laporan • Backup/Restore • Pengaturan")
             }
         }
