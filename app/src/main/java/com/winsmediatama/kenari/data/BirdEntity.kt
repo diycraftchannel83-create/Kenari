@@ -19,5 +19,6 @@ data class BirdEntity(
     val photoUri: String?,
     val notes: String,
     @ColumnInfo(defaultValue = "'INDUKAN'") val category: String = "INDUKAN",
+    @ColumnInfo(defaultValue = "''") val cage: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )
