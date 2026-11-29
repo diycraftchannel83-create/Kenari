@@ -16,6 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -243,7 +246,7 @@ private fun BreedingAlarmPage(
 
 @Composable
 private fun HatchAlarmForm(initial: BreedingAlarmEntity?, birds: List<BirdEntity>, onClose: () -> Unit, onSave: (BreedingAlarmEntity) -> Unit) {
-    var eggDateText by remember { mutableStateOf(initial?.eggDate?.let { fmt(it) } ?: "") }
+    var eggDateText by remember { mutableStateOf(initial?.eggDate?.let { fmt(it) } ?: "") }; var datePickerOpen by remember { mutableStateOf(false) }; val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initial?.eggDate)
     var fatherId by remember { mutableStateOf<Long?>(initial?.fatherId) }
     var motherId by remember { mutableStateOf<Long?>(initial?.motherId) }
     var note by remember { mutableStateOf(initial?.note.orEmpty()) }
@@ -251,11 +254,17 @@ private fun HatchAlarmForm(initial: BreedingAlarmEntity?, birds: List<BirdEntity
     val males = birds.filter { it.sex == "Jantan" }
     val females = birds.filter { it.sex == "Betina" }
     val predicted = parse(eggDateText)?.let { hatchDate(it) }
+    if(datePickerOpen) DatePickerDialog(onDismissRequest = { datePickerOpen = false }, confirmButton = { TextButton(onClick = { datePickerState.selectedDateMillis?.let { eggDateText = fmt(it) }; datePickerOpen = false }) { Text("Pilih") } }, dismissButton = { TextButton(onClick = { datePickerOpen = false }) { Text("Batal") } }) { DatePicker(state = datePickerState) }
     AlertDialog(onDismissRequest = onClose, title = { Text(if(initial == null) "Tambah Alarm Menetas" else "Edit Alarm Menetas") },
         text = {
             Column(Modifier.heightIn(max = 500.dp)) {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item { Field(eggDateText, { eggDateText = it }, "Tanggal bertelur (yyyy-MM-dd)") }
+                    item {
+                        OutlinedTextField(value = eggDateText, onValueChange = {}, readOnly = true,
+                            label = { Text("Tanggal bertelur") }, placeholder = { Text("Pilih tanggal") },
+                            trailingIcon = { IconButton(onClick = { datePickerOpen = true }) { Icon(Icons.Default.CalendarMonth, "Pilih tanggal") } },
+                            modifier = Modifier.fillMaxWidth().clickable { datePickerOpen = true })
+                    }
                     item { BirdPickerMenu("Indukan jantan", fatherId, males) { fatherId = it } }
                     item { BirdPickerMenu("Indukan betina", motherId, females) { motherId = it } }
                     item { if(predicted != null) Surface(color = Ivory, shape = RoundedCornerShape(12.dp)) { Column(Modifier.padding(12.dp)) { Text("Prediksi menetas", color = Forest, fontWeight = FontWeight.Bold); Text(fmt(predicted), color = Forest, fontSize = 20.sp); Text("14 hari setelah tanggal bertelur", color = Forest, fontSize = 12.sp) } } }
