@@ -114,7 +114,7 @@ private fun KenariApp(onShowInterstitial: () -> Unit) {
                 0 -> Home(birds, Modifier.padding(p), { edit = null; form = true }, { tab = it })
                 1 -> BirdList(birds, Modifier.padding(p), { edit = it; form = true }, { delete = it })
                 2 -> GenealogyPage(birds, Modifier.padding(p))
-                3 -> BreedingAlarmPage(birds, breedingAlarms, { vm.saveBreedingAlarm(it) { result -> result.onSuccess { } .onFailure { error = it.message } } }, { vm.deleteBreedingAlarm(it) })
+                3 -> BreedingAlarmPage(birds, breedingAlarms, { vm.saveBreedingAlarm(it) { result -> result.onSuccess { } .onFailure { error = it.message } } }, { vm.deleteBreedingAlarm(it) }, onShowInterstitial)
                 else -> BasicPage("Lainnya", "Katalog jenis • Laporan • Backup/Restore • Pengaturan")
             }
         }
@@ -234,7 +234,8 @@ private fun BreedingAlarmPage(
     birds: List<BirdEntity>,
     alarms: List<BreedingAlarmEntity>,
     save: (BreedingAlarmEntity) -> Unit,
-    delete: (BreedingAlarmEntity) -> Unit
+    delete: (BreedingAlarmEntity) -> Unit,
+    onShowInterstitial: () -> Unit
 ) {
     var editAlarm by remember { mutableStateOf<BreedingAlarmEntity?>(null) }
     var showForm by remember { mutableStateOf(false) }
