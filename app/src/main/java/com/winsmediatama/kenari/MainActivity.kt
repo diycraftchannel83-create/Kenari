@@ -26,6 +26,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -283,6 +284,7 @@ private fun BreedingAlarmPage(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HatchAlarmForm(initial: BreedingAlarmEntity?, birds: List<BirdEntity>, onClose: () -> Unit, onSave: (BreedingAlarmEntity) -> Unit) {
     var eggDateText by remember { mutableStateOf(initial?.eggDate?.let { fmt(it) } ?: "") }; var datePickerOpen by remember { mutableStateOf(false) }; val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initial?.eggDate)
