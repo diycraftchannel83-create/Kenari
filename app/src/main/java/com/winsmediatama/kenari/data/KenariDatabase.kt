@@ -13,7 +13,7 @@ abstract class KenariDatabase : RoomDatabase() {
     companion object {
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("CREATE TABLE IF NOT EXISTS breeding_alarms (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, eggDate INTEGER NOT NULL, fatherId INTEGER NOT NULL, motherId INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', createdAt INTEGER NOT NULL)")
+                database.execSQL("CREATE TABLE IF NOT EXISTS breeding_alarms (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, eggDate INTEGER NOT NULL, fatherId INTEGER NOT NULL, motherId INTEGER NOT NULL, note TEXT NOT NULL, createdAt INTEGER NOT NULL)")
             }
         }
         val MIGRATION_2_3 = object : Migration(2, 3) {
