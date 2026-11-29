@@ -1,6 +1,7 @@
 package com.winsmediatama.kenari.data
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "birds")
@@ -17,6 +18,6 @@ data class BirdEntity(
     val motherId: Long?,
     val photoUri: String?,
     val notes: String,
-    val category: String = "INDUKAN",
+    @ColumnInfo(defaultValue = "'INDUKAN'") val category: String = "INDUKAN",
     val createdAt: Long = System.currentTimeMillis()
 )
