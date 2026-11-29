@@ -1,6 +1,13 @@
 package com.winsmediatama.kenari
 
 import android.os.Bundle
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.interstitial.InterstitialAd
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.gms.ads.appopen.AppOpenAd
+import com.google.android.gms.ads.FullScreenContentCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,14 +50,46 @@ private val Ivory = Color(0xFFF5F4ED)
 private val Ink = Color(0xFF1D2A24)
 
 class MainActivity : ComponentActivity() {
+    private var interstitial: InterstitialAd? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { KenariApp() }
+        MobileAds.initialize(this) {}
+        loadInterstitial()
+        loadAppOpen()
+        setContent { KenariApp(onShowInterstitial = { showInterstitial() }) }
+    }
+    private fun loadInterstitial() {
+        InterstitialAd.load(this, "ca-app-pub-1254774552944426/3774492347", AdRequest.Builder().build(),
+            object : InterstitialAdLoadCallback() {
+                override fun onAdLoaded(ad: InterstitialAd) { interstitial = ad }
+                override fun onAdFailedToLoad(error: LoadAdError) { interstitial = null }
+            })
+    }
+    private fun showInterstitial() {
+        val ad = interstitial ?: run { loadInterstitial(); return }
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() { interstitial = null; loadInterstitial() }
+            override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) { interstitial = null; loadInterstitial() }
+        }
+        ad.show(this)
+    }
+    private fun loadAppOpen() {
+        AppOpenAd.load(this, "ca-app-pub-1254774552944426/9533896500", AdRequest.Builder().build(),
+            object : AppOpenAd.AppOpenAdLoadCallback() {
+                override fun onAdLoaded(ad: AppOpenAd) {
+                    ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+                        override fun onAdDismissedFullScreenContent() { loadAppOpen() }
+                        override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) { loadAppOpen() }
+                    }
+                    if (!isFinishing) ad.show(this@MainActivity)
+                }
+                override fun onAdFailedToLoad(error: LoadAdError) {}
+            })
     }
 }
 
 @Composable
-private fun KenariApp() {
+private fun KenariApp(onShowInterstitial: () -> Unit) {
     val context = LocalContext.current
     val vm = remember { ViewModelProvider(context as ComponentActivity)[KenariViewModel::class.java] }
     val birds by vm.birds.collectAsState()
@@ -205,7 +244,7 @@ private fun BreedingAlarmPage(
                 Text("Breeding", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text("Alarm Menetas • Prediksi 14 hari setelah telur", color = Forest, fontSize = 12.sp)
             }
-            Button(onClick = { editAlarm = null; showForm = true }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) {
+            Button(onClick = { onShowInterstitial(); editAlarm = null; showForm = true }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) {
                 Icon(Icons.Default.Add, contentDescription = "Tambah")
                 Text("Tambah")
             }
