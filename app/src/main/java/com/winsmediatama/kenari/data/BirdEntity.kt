@@ -17,5 +17,6 @@ data class BirdEntity(
     val motherId: Long?,
     val photoUri: String?,
     val notes: String,
+    val category: String = "INDUKAN",
     val createdAt: Long = System.currentTimeMillis()
 )
