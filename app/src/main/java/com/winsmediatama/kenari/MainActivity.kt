@@ -186,6 +186,112 @@ private fun BirdForm(initial: BirdEntity?, birds: List<BirdEntity>, close: () ->
         }
     }
 }
+@Composable
+private fun BreedingAlarmPage(
+    birds: List<BirdEntity>,
+    alarms: List<BreedingAlarmEntity>,
+    save: (BreedingAlarmEntity) -> Unit,
+    delete: (BreedingAlarmEntity) -> Unit
+) {
+    var editAlarm by remember { mutableStateOf<BreedingAlarmEntity?>(null) }
+    var showForm by remember { mutableStateOf(false) }
+    var deleteAlarm by remember { mutableStateOf<BreedingAlarmEntity?>(null) }
+    Column(Modifier.fillMaxSize().background(Ivory).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Breeding", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("Alarm Menetas • Prediksi 14 hari setelah telur", color = Forest, fontSize = 12.sp)
+            }
+            Button(onClick = { editAlarm = null; showForm = true }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) {
+                Icon(Icons.Default.Add, contentDescription = "Tambah")
+                Text("Tambah")
+            }
+        }
+        Surface(color = Color.White, shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("PENGINGAT OTOMATIS", color = Forest, fontWeight = FontWeight.Bold)
+                Text("Alarm dijadwalkan pukul 09.00 sehari sebelum prediksi menetas dan pada hari H. Izinkan notifikasi agar pengingat tampil.", color = Forest, fontSize = 12.sp)
+            }
+        }
+        if (alarms.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Belum ada jadwal telur. Tekan Tambah untuk membuat alarm menetas.", color = Forest) }
+        else LazyColumn(contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(alarms, key = { it.id }) { alarm ->
+                val father = birds.firstOrNull { it.id == alarm.fatherId }
+                val mother = birds.firstOrNull { it.id == alarm.motherId }
+                val hatch = hatchDate(alarm.eggDate)
+                Surface(color = Color.White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("Prediksi menetas: ${fmt(hatch)}", color = Forest, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text("Tanggal bertelur: ${fmt(alarm.eggDate)}", color = Ink, fontSize = 13.sp)
+                        Text("♂ ${birdLabel(father)}", color = Forest, fontSize = 13.sp)
+                        Text("♀ ${birdLabel(mother)}", color = Forest, fontSize = 13.sp)
+                        if (alarm.note.isNotBlank()) Text("Catatan: ${alarm.note}", color = Ink, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { editAlarm = alarm; showForm = true }) { Icon(Icons.Default.Edit, null); Text("Edit") }
+                            TextButton(onClick = { deleteAlarm = alarm }, colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)) { Icon(Icons.Default.DeleteOutline, null); Text("Hapus") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (showForm) HatchAlarmForm(editAlarm, birds, onClose = { showForm = false }, onSave = { save(it); showForm = false })
+    deleteAlarm?.let { alarm ->
+        AlertDialog(onDismissRequest = { deleteAlarm = null }, title = { Text("Hapus alarm menetas?") }, text = { Text("Jadwal telur dan pengingat otomatis akan dihapus.") }, confirmButton = { TextButton(onClick = { delete(alarm); deleteAlarm = null }) { Text("Hapus", color = Color.Red) } }, dismissButton = { TextButton(onClick = { deleteAlarm = null }) { Text("Batal") } })
+    }
+}
+
+@Composable
+private fun HatchAlarmForm(initial: BreedingAlarmEntity?, birds: List<BirdEntity>, onClose: () -> Unit, onSave: (BreedingAlarmEntity) -> Unit) {
+    var eggDateText by remember { mutableStateOf(initial?.eggDate?.let { fmt(it) } ?: "") }
+    var fatherId by remember { mutableStateOf<Long?>(initial?.fatherId) }
+    var motherId by remember { mutableStateOf<Long?>(initial?.motherId) }
+    var note by remember { mutableStateOf(initial?.note.orEmpty()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val males = birds.filter { it.sex == "Jantan" }
+    val females = birds.filter { it.sex == "Betina" }
+    val predicted = parse(eggDateText)?.let { hatchDate(it) }
+    AlertDialog(onDismissRequest = onClose, title = { Text(if(initial == null) "Tambah Alarm Menetas" else "Edit Alarm Menetas") },
+        text = {
+            Column(Modifier.heightIn(max = 500.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item { Field(eggDateText, { eggDateText = it }, "Tanggal bertelur (yyyy-MM-dd)") }
+                    item { BirdPickerMenu("Indukan jantan", fatherId, males) { fatherId = it } }
+                    item { BirdPickerMenu("Indukan betina", motherId, females) { motherId = it } }
+                    item { if(predicted != null) Surface(color = Ivory, shape = RoundedCornerShape(12.dp)) { Column(Modifier.padding(12.dp)) { Text("Prediksi menetas", color = Forest, fontWeight = FontWeight.Bold); Text(fmt(predicted), color = Forest, fontSize = 20.sp); Text("14 hari setelah tanggal bertelur", color = Forest, fontSize = 12.sp) } } }
+                    item { OutlinedTextField(note, { note = it }, label = { Text("Catatan (opsional)") }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
+                    if(error != null) item { Text(error ?: "", color = Color.Red) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = {
+            val date = parse(eggDateText)
+            if(date == null) error = "Tanggal bertelur wajib diisi dengan format yyyy-MM-dd"
+            else if(fatherId == null || motherId == null) error = "Pilih indukan jantan dan betina dari database"
+            else if(fatherId == motherId) error = "Indukan jantan dan betina harus berbeda"
+            else { error = null; onSave(BreedingAlarmEntity(id = initial?.id ?: 0, eggDate = date, fatherId = fatherId!!, motherId = motherId!!, note = note.trim(), createdAt = initial?.createdAt ?: System.currentTimeMillis())) }
+        }) { Text("Simpan") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Batal") } }
+    )
+}
+
+@Composable
+private fun BirdPickerMenu(label: String, selectedId: Long?, birds: List<BirdEntity>, set: (Long?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val current = birds.firstOrNull { it.id == selectedId }
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("$label: ${current?.let { birdLabel(it) } ?: "Pilih dari database"}", maxLines = 1)
+            Spacer(Modifier.weight(1f)); Icon(Icons.Default.ArrowDropDown, null)
+        }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            birds.forEach { bird -> DropdownMenuItem(text = { Text(birdLabel(bird)) }, onClick = { set(bird.id); expanded = false }) }
+        }
+    }
+}
+private fun birdLabel(bird: BirdEntity?): String = bird?.let { (it.name.ifBlank { it.ringId }) + " • " + it.ringId } ?: "Belum dipilih"
+private fun hatchDate(eggDate: Long): Long = Calendar.getInstance().apply { timeInMillis = eggDate; add(Calendar.DAY_OF_YEAR, 14) }.timeInMillis
+
 @Composable private fun BasicPage(title: String, description: String) { Column(Modifier.fillMaxSize().background(Ivory).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Text(title, color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold); Text(description, color = Forest); Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) { Text("Modul akan diintegrasikan bertahap.", Modifier.padding(16.dp), color = Ink) } } }
 private fun parse(s: String): Long? = if(s.isBlank()) null else runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(s)?.time }.getOrNull()
 private fun fmt(t: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(t))
