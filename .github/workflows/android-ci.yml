@@ -56,6 +56,20 @@ jobs:
           fi
           cp "$RUNNER_TEMP/release-keystore.jks" release-keystore.jks
 
+      - name: Validate release key alias
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          echo "Checking configured release alias against keystore..."
+          keytool -list -keystore "$RUNNER_TEMP/release-keystore.jks" -storepass "$ANDROID_STORE_PASSWORD" | tee "$RUNNER_TEMP/keystore-aliases.txt"
+          if ! grep -Fq "$ANDROID_KEY_ALIAS" "$RUNNER_TEMP/keystore-aliases.txt"; then
+            echo "::error::ANDROID_KEY_ALIAS does not match an alias in the keystore. Update the GitHub secret to the exact alias shown above."
+            exit 1
+          fi
+          echo "Alias validation passed."
+
       - name: Build Debug APK
         uses: gradle/gradle-build-action@v3
         with:
