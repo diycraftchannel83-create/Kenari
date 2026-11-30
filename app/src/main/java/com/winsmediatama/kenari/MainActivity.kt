@@ -439,7 +439,11 @@ private fun SettingsPage(onBackup: () -> Unit = {}, onRestore: () -> Unit = {}) 
                 context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
             }
         }
-        SettingsSection("BACKUP & RESTORE") {\n            SettingsRow(Icons.Default.Backup, "Backup data", "Ekspor koleksi, geneologi, jadwal breeding, dan foto ke file ZIP", onBackup)\n            SettingsRow(Icons.Default.Restore, "Restore data", "Pulihkan dari backup ZIP. Data saat ini akan diganti.", onRestore)\n        }\n        SettingsSection("DATA & PRIVASI") {
+        SettingsSection("BACKUP & RESTORE") {
+            SettingsRow(Icons.Default.Backup, "Backup data", "Ekspor koleksi, geneologi, jadwal breeding, dan foto ke file ZIP", onBackup)
+            SettingsRow(Icons.Default.Restore, "Restore data", "Pulihkan dari backup ZIP. Data saat ini akan diganti.", onRestore)
+        }
+        SettingsSection("DATA & PRIVASI") {
             SettingsRow(Icons.Default.Storage, "Penyimpanan data", "Data kenari disimpan lokal di perangkat") { }
             SettingsRow(Icons.Default.Security, "Privasi", "Foto dan profil kenari dikelola di aplikasi. Hindari menyimpan informasi sensitif pada catatan.") { }
         }
