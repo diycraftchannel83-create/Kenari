@@ -1,6 +1,8 @@
 package com.winsmediatama.kenari
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
@@ -142,7 +144,7 @@ private fun KenariApp(onShowInterstitial: () -> Unit) {
                 1 -> BirdList(birds, Modifier.padding(p), { edit = it; form = true }, { delete = it })
                 2 -> GenealogyPage(birds, Modifier.padding(p))
                 3 -> BreedingAlarmPage(birds, breedingAlarms, { vm.saveBreedingAlarm(it) { result -> result.onSuccess { } .onFailure { error = it.message } } }, { vm.deleteBreedingAlarm(it) }, onShowInterstitial)
-                else -> BasicPage("Lainnya", "Katalog jenis • Laporan • Backup/Restore • Pengaturan")
+                else -> SettingsPage()
             }
         }
     }
@@ -393,6 +395,73 @@ private fun BirdPickerMenu(label: String, selectedId: Long?, birds: List<BirdEnt
 }
 private fun birdLabel(bird: BirdEntity?): String = bird?.let { (it.name.ifBlank { it.ringId }) + " • " + it.ringId } ?: "Belum dipilih"
 private fun hatchDate(eggDate: Long): Long = Calendar.getInstance().apply { timeInMillis = eggDate; add(Calendar.DAY_OF_YEAR, 14) }.timeInMillis
+
+@Composable
+private fun SettingsPage() {
+    val context = LocalContext.current
+    val packageInfo = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+    }
+    val versionName = packageInfo?.versionName ?: "1.0.0"
+    val versionCode = packageInfo?.longVersionCode ?: 1L
+    val notificationPermissionGranted = if (Build.VERSION.SDK_INT >= 33) {
+        androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    } else true
+
+    Column(Modifier.fillMaxSize().background(Ivory).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Pengaturan", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Kelola aplikasi dan informasi Kenari Tasikmalaya", color = Forest, fontSize = 13.sp)
+        SettingsSection("APLIKASI") {
+            SettingsRow(Icons.Default.Notifications, "Notifikasi", if (notificationPermissionGranted) "Izin notifikasi aktif" else "Izin notifikasi belum diberikan") {
+                context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+            }
+            SettingsRow(Icons.Default.Info, "Info aplikasi", "Versi $versionName • Build $versionCode") {
+                context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+            }
+        }
+        SettingsSection("DATA & PRIVASI") {
+            SettingsRow(Icons.Default.Storage, "Penyimpanan data", "Data kenari disimpan lokal di perangkat") { }
+            SettingsRow(Icons.Default.Security, "Privasi", "Foto dan profil kenari dikelola di aplikasi. Hindari menyimpan informasi sensitif pada catatan.") { }
+        }
+        SettingsSection("TENTANG") {
+            SettingsRow(Icons.Default.Pets, "Kenari Tasikmalaya", "Manajemen koleksi, geneologi, dan jadwal breeding") { }
+            SettingsRow(Icons.Default.Share, "Bagikan aplikasi", "Bagikan informasi aplikasi kepada breeder lain") {
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, "Kenari Tasikmalaya — aplikasi pengelolaan koleksi kenari, geneologi, dan jadwal breeding.")
+                }
+                context.startActivity(Intent.createChooser(share, "Bagikan aplikasi"))
+            }
+        }
+        Surface(color = Color.White, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("KENARI TASIKMALAYA", color = Forest, fontWeight = FontWeight.Bold)
+                Text("Versi $versionName (build $versionCode)", color = Ink, fontSize = 12.sp)
+                Text("Aplikasi untuk membantu breeder mengelola data kenari secara praktis.", color = Forest, fontSize = 12.sp)
+            }
+        }
+    }
+}
+@Composable
+private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Surface(color = Color.White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            content()
+        }
+    }
+}
+@Composable
+private fun SettingsRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = title, tint = Forest, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title, color = Ink, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = Forest, fontSize = 12.sp)
+        }
+        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Forest)
+    }
+}
 
 @Composable private fun BasicPage(title: String, description: String) { Column(Modifier.fillMaxSize().background(Ivory).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Text(title, color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold); Text(description, color = Forest); Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) { Text("Modul akan diintegrasikan bertahap.", Modifier.padding(16.dp), color = Ink) } } }
 private fun parse(s: String): Long? = if(s.isBlank()) null else runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(s)?.time }.getOrNull()
