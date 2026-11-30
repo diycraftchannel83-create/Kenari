@@ -8,7 +8,8 @@ import androidx.room.withTransaction
 import android.net.Uri
 import androidx.work.*
 import com.winsmediatama.kenari.notifications.HatchReminderWorker
-import kotlinx.coroutines.flow.first\nimport kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -24,7 +25,22 @@ class KenariViewModel(application: Application) : AndroidViewModel(application) 
     val breedingAlarms = alarmDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     init { viewModelScope.launch { repository.seedDemoIfEmpty() } }
 
-    fun exportBackup(uri: Uri, onResult: (Result<Unit>) -> Unit) {\n        viewModelScope.launch { runCatching { BackupManager.export(getApplication(), uri, repository.birds.first(), alarmDao.observeAll().first()) }.let(onResult) }\n    }\n\n    fun restoreBackup(uri: Uri, onResult: (Result<BackupManager.Restored>) -> Unit) {\n        viewModelScope.launch {\n            runCatching {\n                val restored = BackupManager.import(getApplication(), uri)\n                db.withTransaction { alarmDao.deleteAll(); db.birdDao().deleteAll(); db.birdDao().insertAll(restored.birds); alarmDao.insertAll(restored.alarms) }\n                restored.alarms.forEach { scheduleReminders(it) }\n                restored\n            }.let(onResult)\n        }\n    }\n\n    fun save(bird: BirdEntity, onResult: (Result<Long>) -> Unit) {
+    fun exportBackup(uri: Uri, onResult: (Result<Unit>) -> Unit) {
+        viewModelScope.launch { runCatching { BackupManager.export(getApplication(), uri, repository.birds.first(), alarmDao.observeAll().first()) }.let(onResult) }
+    }
+
+    fun restoreBackup(uri: Uri, onResult: (Result<BackupManager.Restored>) -> Unit) {
+        viewModelScope.launch {
+            runCatching {
+                val restored = BackupManager.import(getApplication(), uri)
+                db.withTransaction { alarmDao.deleteAll(); db.birdDao().deleteAll(); db.birdDao().insertAll(restored.birds); alarmDao.insertAll(restored.alarms) }
+                restored.alarms.forEach { scheduleReminders(it) }
+                restored
+            }.let(onResult)
+        }
+    }
+
+    fun save(bird: BirdEntity, onResult: (Result<Long>) -> Unit) {
         viewModelScope.launch { onResult(repository.save(bird)) }
     }
     fun delete(bird: BirdEntity) { viewModelScope.launch { repository.delete(bird) } }
