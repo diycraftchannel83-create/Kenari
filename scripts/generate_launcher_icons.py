@@ -32,21 +32,21 @@ densities = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 for density, size in densities.items():
     target = RES / f"mipmap-{density}/ic_launcher.png"
     target.parent.mkdir(parents=True, exist_ok=True)
-    contain(master, size, margin_ratio=0.08).save(target)
+    contain(master, size, margin_ratio=0.20).save(target)
 
 # Store/resolution-independent icon is a 512 square, with the entire master fitted.
 store = RES / "drawable-nodpi/ic_launcher_store.png"
 store.parent.mkdir(parents=True, exist_ok=True)
-contain(master, 512, margin_ratio=0.02).save(store)
+contain(master, 512, margin_ratio=0.12).save(store)
 
 # Adaptive icons are clipped to a launcher mask. Fit the full artwork into the
 # Android safe area (about the central 66%), leaving transparent padding.
 adaptive_bg = RES / "drawable-nodpi/kenari_launcher_adaptive_background.png"
 adaptive_bg.parent.mkdir(parents=True, exist_ok=True)
-contain(master, 432, margin_ratio=0.17).save(adaptive_bg)
+contain(master, 432, margin_ratio=0.24).save(adaptive_bg)
 
 adaptive_fg = RES / "drawable-nodpi/kenari_launcher_adaptive_foreground.png"
 adaptive_fg.parent.mkdir(parents=True, exist_ok=True)
 Image.new("RGBA", (432, 432), (0, 0, 0, 0)).save(adaptive_fg)
 
-print("Generated all launcher assets from kenari_tasikmalaya.png using contain fit; no cropping.")
+print("Generated all launcher assets from kenari_tasikmalaya.png using contain fit with expanded safe margins to prevent launcher-mask clipping.")
