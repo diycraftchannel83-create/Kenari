@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.DatePicker
@@ -232,7 +233,7 @@ private fun BirdForm(initial: BirdEntity?, birds: List<BirdEntity>, close: () ->
                     GenealogyBirdCard(father, "♂ Jantan", Modifier.weight(1f))
                     GenealogyBirdCard(mother, "♀ Betina", Modifier.weight(1f))
                 }
-                Icon(Icons.Default.CallMade, "Hubungan indukan", tint = Gold, modifier = Modifier.size(28.dp))
+                Icon(Icons.AutoMirrored.Filled.CallMade, "Hubungan indukan", tint = Gold, modifier = Modifier.size(28.dp))
                 Text("↓ Pasangan breeding ↓", color = Forest, fontWeight = FontWeight.SemiBold)
                 Text("GENERASI ANAKAN", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 GenealogyBirdCard(demoChild, "Anakan • KTS-003", Modifier.fillMaxWidth())
