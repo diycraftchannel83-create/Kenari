@@ -1,5 +1,4 @@
-package com.winsmediatama.kenari
-
+package com.winsmediatama.kenari.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
