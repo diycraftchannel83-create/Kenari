@@ -27,7 +27,8 @@ object BackupManager {
                 .put("cage", b.cage).put("createdAt", b.createdAt))
             val photo = b.photoUri
             if (!photo.isNullOrBlank()) runCatching {
-                val bytes = context.contentResolver.openInputStream(Uri.parse(photo))?.use { it.readBytes() }
+                val photoUri = Uri.parse(photo)
+                val bytes = if (photoUri.scheme == "file") java.io.File(photoUri.path ?: "").takeIf { it.exists() }?.readBytes() else context.contentResolver.openInputStream(photoUri)?.use { it.readBytes() }
                 if (bytes != null && bytes.isNotEmpty()) photoMap.put(b.id.toString(), Base64.getEncoder().encodeToString(bytes))
             }
         }
