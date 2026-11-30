@@ -14,6 +14,12 @@ interface BirdDao {
     @Query("SELECT COUNT(*) FROM birds WHERE ringId = :ringId AND id != :excludeId")
     suspend fun countRingDuplicate(ringId: String, excludeId: Long = 0): Int
 
+    @Query("DELETE FROM birds")
+    suspend fun deleteAll()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(birds: List<BirdEntity>)
+
     @Insert
     suspend fun insert(bird: BirdEntity): Long
 
