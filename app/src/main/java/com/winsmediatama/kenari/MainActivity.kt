@@ -32,6 +32,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -223,30 +225,54 @@ private fun BirdForm(initial: BirdEntity?, birds: List<BirdEntity>, close: () ->
     val demoChild = birds.firstOrNull { it.ringId == "KTS-003" }
     val father = birds.firstOrNull { it.id == demoChild?.fatherId } ?: birds.firstOrNull { it.sex == "Jantan" }
     val mother = birds.firstOrNull { it.id == demoChild?.motherId } ?: birds.firstOrNull { it.sex == "Betina" }
+    var zoomBird by remember { mutableStateOf<BirdEntity?>(null) }
     Column(modifier.fillMaxSize().background(Ivory).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Pohon Geneologi", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("Contoh hubungan indukan dan anakan. Data dapat diedit melalui menu Kenari.", color = Forest, fontSize = 13.sp)
+        Text("Ketuk foto burung untuk melihat gambar lebih besar. Data dapat diedit melalui menu Kenari.", color = Forest, fontSize = 13.sp)
         Surface(color = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("GENERASI INDUKAN", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GenealogyBirdCard(father, "♂ Jantan", Modifier.weight(1f))
-                    GenealogyBirdCard(mother, "♀ Betina", Modifier.weight(1f))
+                    GenealogyBirdCard(father, "♂ Jantan", Modifier.weight(1f), { zoomBird = father })
+                    GenealogyBirdCard(mother, "♀ Betina", Modifier.weight(1f), { zoomBird = mother })
                 }
                 Icon(Icons.AutoMirrored.Filled.CallMade, "Hubungan indukan", tint = Gold, modifier = Modifier.size(28.dp))
                 Text("↓ Pasangan breeding ↓", color = Forest, fontWeight = FontWeight.SemiBold)
                 Text("GENERASI ANAKAN", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                GenealogyBirdCard(demoChild, "Anakan • KTS-003", Modifier.fillMaxWidth())
+                GenealogyBirdCard(demoChild, "Anakan • KTS-003", Modifier.fillMaxWidth(), { zoomBird = demoChild })
             }
         }
         Text("Semua 3 data demo otomatis masuk CRUD dan dapat diedit atau dihapus. Geneologi memakai relasi fatherId/motherId.", color = Forest, fontSize = 12.sp)
     }
+    zoomBird?.let { bird ->
+        Dialog(onDismissRequest = { zoomBird = null }) {
+            Surface(color = Color.Black, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(bird.name.ifBlank { bird.ringId }, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Ring ${bird.ringId} • ${bird.sex}", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+                        }
+                        IconButton(onClick = { zoomBird = null }) { Icon(Icons.Default.Close, "Tutup", tint = Color.White) }
+                    }
+                    Box(Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 600.dp).padding(8.dp), contentAlignment = Alignment.Center) {
+                        if (bird.photoUri.isNullOrBlank()) {
+                            Icon(Icons.Default.Pets, null, tint = Color.White, modifier = Modifier.size(120.dp))
+                        } else {
+                            AsyncImage(model = bird.photoUri, contentDescription = "Foto ${bird.name}", modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp), contentScale = ContentScale.Fit)
+                        }
+                    }
+                    Text("Ketuk di luar gambar atau tombol × untuk menutup", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
+                }
+            }
+        }
+    }
 }
-@Composable private fun GenealogyBirdCard(bird: BirdEntity?, label: String, modifier: Modifier = Modifier) {
+@Composable private fun GenealogyBirdCard(bird: BirdEntity?, label: String, modifier: Modifier = Modifier, onImageClick: () -> Unit = {}) {
     Surface(color = Ivory, shape = RoundedCornerShape(14.dp), modifier = modifier) {
         Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (bird?.photoUri.isNullOrBlank()) Icon(Icons.Default.Pets, null, tint = Forest, modifier = Modifier.size(62.dp))
-            else AsyncImage(bird?.photoUri, label, modifier = Modifier.size(82.dp))
+            else AsyncImage(model = bird?.photoUri, contentDescription = label, modifier = Modifier.size(82.dp).clickable(onClick = onImageClick), contentScale = ContentScale.Fit)
             Text(label, color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
             Text(bird?.name ?: "Belum ada data", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text(bird?.ringId ?: "-", color = Forest, fontSize = 11.sp)
