@@ -1,9 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+
+val releaseStoreFile = rootProject.file("release-keystore.jks")
+val releaseStorePassword = providers.gradleProperty("ANDROID_STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.gradleProperty("ANDROID_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.gradleProperty("ANDROID_KEYSTORE_PASSWORD").orNull
 
 android {
     namespace = "com.winsmediatama.kenari"
@@ -15,6 +22,22 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = releaseStoreFile
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
     }
 
     compileOptions {
