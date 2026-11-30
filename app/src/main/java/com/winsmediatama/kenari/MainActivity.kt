@@ -131,6 +131,12 @@ private fun KenariApp(onShowInterstitial: () -> Unit) {
     var form by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf<BirdEntity?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var backupStatus by remember { mutableStateOf<String?>(null) }
+    var restoreUri by remember { mutableStateOf<Uri?>(null) }
+    val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri?.let { vm.exportBackup(it) { result -> result.onSuccess { backupStatus = "Backup berhasil dibuat. Simpan file ZIP ini di tempat aman." }.onFailure { backupStatus = "Backup gagal: ${it.message}" } } }
+    }
+    val importBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restoreUri = uri }
     MaterialTheme(colorScheme = lightColorScheme(primary = Forest, secondary = Gold, background = Ivory, surface = Color.White)) {
         Scaffold(containerColor = Ivory, bottomBar = {
             NavigationBar(containerColor = Color.White) {
@@ -144,12 +150,26 @@ private fun KenariApp(onShowInterstitial: () -> Unit) {
                 1 -> BirdList(birds, Modifier.padding(p), { edit = it; form = true }, { delete = it })
                 2 -> GenealogyPage(birds, Modifier.padding(p))
                 3 -> BreedingAlarmPage(birds, breedingAlarms, { vm.saveBreedingAlarm(it) { result -> result.onSuccess { } .onFailure { error = it.message } } }, { vm.deleteBreedingAlarm(it) }, onShowInterstitial)
-                else -> SettingsPage()
+                else -> SettingsPage(onBackup = { exportBackupLauncher.launch("KenariTasikmalaya_Backup_${System.currentTimeMillis()}.zip") }, onRestore = { importBackupLauncher.launch(arrayOf("application/zip", "application/octet-stream")) })
             }
         }
     }
     if(form) BirdForm(edit, birds, { form = false }, { bird -> vm.save(bird) { result -> result.onSuccess { form = false }.onFailure { error = it.message } } })
     delete?.let { b -> AlertDialog(onDismissRequest = { delete = null }, title = { Text("Hapus kenari?") }, text = { Text("Hapus data " + b.name.ifBlank { b.ringId } + "?") }, confirmButton = { TextButton(onClick = { vm.delete(b); delete = null }) { Text("Hapus", color = Color.Red) } }, dismissButton = { TextButton(onClick = { delete = null }) { Text("Batal") } }) }
+    backupStatus?.let { AlertDialog(onDismissRequest = { backupStatus = null }, title = { Text("Backup / Restore") }, text = { Text(it) }, confirmButton = { TextButton(onClick = { backupStatus = null }) { Text("OK") } }) }
+    restoreUri?.let { uri ->
+        AlertDialog(onDismissRequest = { restoreUri = null }, title = { Text("Pulihkan data?") },
+            text = { Text("Restore akan mengganti seluruh data kenari dan jadwal breeding saat ini dengan isi file backup. Pastikan data terbaru sudah di-backup terlebih dahulu.") },
+            confirmButton = { TextButton(onClick = {
+                val selected = uri
+                restoreUri = null
+                vm.restoreBackup(selected) { result ->
+                    result.onSuccess { backupStatus = "Restore berhasil: ${it.birds.size} data kenari, ${it.alarms.size} jadwal, dan ${it.photoCount} foto dipulihkan." }
+                        .onFailure { backupStatus = "Restore gagal: ${it.message}" }
+                }
+            }) { Text("Pulihkan") } },
+            dismissButton = { TextButton(onClick = { restoreUri = null }) { Text("Batal") } })
+    }
     error?.let { AlertDialog(onDismissRequest = { error = null }, title = { Text("Gagal") }, text = { Text(it) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }) }
 }
 
@@ -397,7 +417,7 @@ private fun birdLabel(bird: BirdEntity?): String = bird?.let { (it.name.ifBlank 
 private fun hatchDate(eggDate: Long): Long = Calendar.getInstance().apply { timeInMillis = eggDate; add(Calendar.DAY_OF_YEAR, 14) }.timeInMillis
 
 @Composable
-private fun SettingsPage() {
+private fun SettingsPage(onBackup: () -> Unit = {}, onRestore: () -> Unit = {}) {
     val context = LocalContext.current
     val packageInfo = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
@@ -419,7 +439,7 @@ private fun SettingsPage() {
                 context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
             }
         }
-        SettingsSection("DATA & PRIVASI") {
+        SettingsSection("BACKUP & RESTORE") {\n            SettingsRow(Icons.Default.Backup, "Backup data", "Ekspor koleksi, geneologi, jadwal breeding, dan foto ke file ZIP", onBackup)\n            SettingsRow(Icons.Default.Restore, "Restore data", "Pulihkan dari backup ZIP. Data saat ini akan diganti.", onRestore)\n        }\n        SettingsSection("DATA & PRIVASI") {
             SettingsRow(Icons.Default.Storage, "Penyimpanan data", "Data kenari disimpan lokal di perangkat") { }
             SettingsRow(Icons.Default.Security, "Privasi", "Foto dan profil kenari dikelola di aplikasi. Hindari menyimpan informasi sensitif pada catatan.") { }
         }
