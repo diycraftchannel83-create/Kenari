@@ -25,6 +25,16 @@ jobs:
       - name: Generate launcher PNG assets
         run: python scripts/generate_launcher_icons.py
 
+      - name: Prepare offline masteran MP3 resources
+        run: |
+          mkdir -p app/src/main/res/raw
+          curl -fL "https://raw.githubusercontent.com/diycraftchannel83-create/Kenari/main/Masteran-Kenari-Juara-1.mp3" -o app/src/main/res/raw/masteran_kenari_juara_1.mp3
+          curl -fL "https://raw.githubusercontent.com/diycraftchannel83-create/Kenari/main/Masteran-Kenari-Juara-2.mp3" -o app/src/main/res/raw/masteran_kenari_juara_2.mp3
+          curl -fL "https://raw.githubusercontent.com/diycraftchannel83-create/Kenari/main/Pancingan-Kenari-Kawin.mp3" -o app/src/main/res/raw/pancingan_kenari_kawin.mp3
+          test -s app/src/main/res/raw/masteran_kenari_juara_1.mp3
+          test -s app/src/main/res/raw/masteran_kenari_juara_2.mp3
+          test -s app/src/main/res/raw/pancingan_kenari_kawin.mp3
+
       - name: Setup JDK 17
         uses: actions/setup-java@v4
         with:
