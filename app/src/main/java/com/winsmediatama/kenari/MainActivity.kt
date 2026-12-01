@@ -188,7 +188,7 @@ private fun Home(birds: List<BirdEntity>, modifier: Modifier, add: () -> Unit, g
                 }
             }
             Surface(color = Forest, shape = RoundedCornerShape(18.dp), modifier = Modifier.size(54.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Pets, null, tint = Gold, modifier = Modifier.size(28.dp)) }
+                Box(contentAlignment = Alignment.Center) { MaleCanaryIcon(Modifier.size(32.dp), Gold) }
             }
         }
         Surface(color = Forest, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
@@ -200,7 +200,7 @@ private fun Home(birds: List<BirdEntity>, modifier: Modifier, add: () -> Unit, g
                         Text("Burung terdaftar dalam database", color = Color.White.copy(alpha = .72f), fontSize = 12.sp)
                     }
                     Surface(color = Color.White.copy(alpha = .09f), shape = RoundedCornerShape(16.dp)) {
-                        Icon(Icons.Default.Pets, null, tint = Gold, modifier = Modifier.padding(14.dp).size(30.dp))
+                        MaleCanaryIcon(Modifier.padding(14.dp).size(34.dp), Gold)
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -247,8 +247,12 @@ private fun Home(birds: List<BirdEntity>, modifier: Modifier, add: () -> Unit, g
                 else recent.forEachIndexed { index, bird ->
                     if (index > 0) Divider(color = Ivory)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Surface(color = Color(0xFFE5F0E7), shape = RoundedCornerShape(12.dp)) {
-                            Icon(Icons.Default.Pets, null, tint = Forest, modifier = Modifier.padding(10.dp).size(20.dp))
+                        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                            if (bird.photoUri.isNotBlank()) {
+                                AsyncImage(model = bird.photoUri, contentDescription = "Foto ${bird.name}", modifier = Modifier.size(44.dp), contentScale = ContentScale.Crop)
+                            } else {
+                                MaleCanaryIcon(Modifier.size(36.dp), Forest)
+                            }
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(bird.name.ifBlank { "Kenari ${bird.ringId}" }, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -260,6 +264,27 @@ private fun Home(birds: List<BirdEntity>, modifier: Modifier, add: () -> Unit, g
             }
         }
         Spacer(Modifier.height(6.dp))
+    }
+}
+@Composable
+private fun MaleCanaryIcon(modifier: Modifier = Modifier, color: Color = Forest) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width; val h = size.height
+        // Stylized male canary silhouette: head, body, chest, wing and tail.
+        drawOval(color, topLeft = androidx.compose.ui.geometry.Offset(w*.22f,h*.30f), size = androidx.compose.ui.geometry.Size(w*.55f,h*.48f))
+        drawCircle(color, radius = w*.20f, center = androidx.compose.ui.geometry.Offset(w*.68f,h*.27f))
+        val beak = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w*.85f,h*.25f); lineTo(w*.99f,h*.30f); lineTo(w*.85f,h*.36f); close()
+        }
+        drawPath(beak, Gold)
+        val tail = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w*.24f,h*.58f); lineTo(w*.03f,h*.77f); lineTo(w*.08f,h*.89f); lineTo(w*.35f,h*.72f); close()
+        }
+        drawPath(tail, color)
+        drawCircle(Color.White, radius = w*.035f, center = androidx.compose.ui.geometry.Offset(w*.73f,h*.25f))
+        drawCircle(Forest, radius = w*.018f, center = androidx.compose.ui.geometry.Offset(w*.74f,h*.25f))
+        drawLine(color, androidx.compose.ui.geometry.Offset(w*.45f,h*.72f), androidx.compose.ui.geometry.Offset(w*.43f,h*.90f), strokeWidth = w*.035f)
+        drawLine(color, androidx.compose.ui.geometry.Offset(w*.61f,h*.72f), androidx.compose.ui.geometry.Offset(w*.60f,h*.90f), strokeWidth = w*.035f)
     }
 }
 @Composable
