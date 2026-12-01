@@ -43,6 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import coil.compose.AsyncImage
 import com.winsmediatama.kenari.data.BirdEntity
 import com.winsmediatama.kenari.data.KenariViewModel
@@ -142,8 +145,8 @@ private fun KenariApp(onShowInterstitial: () -> Unit) {
     MaterialTheme(colorScheme = lightColorScheme(primary = Forest, secondary = Gold, background = Ivory, surface = Color.White)) {
         Scaffold(containerColor = Ivory, bottomBar = {
             NavigationBar(containerColor = Color.White) {
-                val names = listOf("Beranda", "Kenari", "Geneologi", "Breeding", "Lainnya")
-                val icons = listOf(Icons.Default.Home, Icons.Default.Pets, Icons.Default.AccountTree, Icons.Default.Favorite, Icons.Default.Menu)
+                val names = listOf("Beranda", "Kenari", "Geneologi", "Breeding", "Masteran", "Lainnya")
+                val icons = listOf(Icons.Default.Home, Icons.Default.Pets, Icons.Default.AccountTree, Icons.Default.Favorite, Icons.Default.MusicNote, Icons.Default.Menu)
                 names.forEachIndexed { i, n -> NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icons[i], n) }, label = { Text(n, fontSize = 10.sp) }) }
             }
         }, floatingActionButton = { if(tab == 1) FloatingActionButton(onClick = { edit = null; form = true }, containerColor = Forest, contentColor = Color.White) { Icon(Icons.Default.Add, "Tambah") } }) { p ->
@@ -152,6 +155,7 @@ private fun KenariApp(onShowInterstitial: () -> Unit) {
                 1 -> BirdList(birds, Modifier.padding(p), { edit = it; form = true }, { delete = it })
                 2 -> GenealogyPage(birds, Modifier.padding(p))
                 3 -> BreedingAlarmPage(birds, breedingAlarms, { vm.saveBreedingAlarm(it) { result -> result.onSuccess { } .onFailure { error = it.message } } }, { vm.deleteBreedingAlarm(it) }, onShowInterstitial)
+                4 -> MasteranPage(Modifier.padding(p))
                 else -> SettingsPage(onBackup = { exportBackupLauncher.launch("KenariTasikmalaya_Backup_${System.currentTimeMillis()}.zip") }, onRestore = { importBackupLauncher.launch(arrayOf("application/zip", "application/octet-stream")) })
             }
         }
@@ -599,6 +603,33 @@ private fun SettingsRow(icon: androidx.compose.ui.graphics.vector.ImageVector, t
 }
 
 @Composable private fun BasicPage(title: String, description: String) { Column(Modifier.fillMaxSize().background(Ivory).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Text(title, color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold); Text(description, color = Forest); Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) { Text("Modul akan diintegrasikan bertahap.", Modifier.padding(16.dp), color = Ink) } } }
+@Composable
+private fun MasteranPage(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val tracks = listOf(Triple("Masteran Kenari Juara 1", R.raw.masteran_kenari_juara_1, "Masteran"), Triple("Masteran Kenari Juara 2", R.raw.masteran_kenari_juara_2, "Masteran"), Triple("Pancingan Kenari Kawin", R.raw.pancingan_kenari_kawin, "Pancingan"))
+    var selected by remember { mutableIntStateOf(0) }
+    var repeatEnabled by remember { mutableStateOf(false) }
+    var playing by remember { mutableStateOf(false) }
+    val player = remember { ExoPlayer.Builder(context).build() }
+    DisposableEffect(player) { onDispose { player.release() } }
+    LaunchedEffect(selected) { player.setMediaItem(MediaItem.fromUri("android.resource://" + context.packageName + "/" + tracks[selected].second)); player.prepare(); player.playWhenReady = playing }
+    LaunchedEffect(repeatEnabled) { player.repeatMode = if(repeatEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
+    Column(modifier.fillMaxSize().background(Ivory).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Masteran & Pancingan", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Audio lokal dalam aplikasi — dapat diputar offline.", color = Forest, fontSize = 13.sp)
+        tracks.forEachIndexed { index, track ->
+            Surface(color = Color.White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().clickable { if(selected != index) { selected = index; playing = true } else { playing = !playing; player.playWhenReady = playing } }) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(if(selected == index && playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Forest, modifier = Modifier.size(32.dp))
+                    Column(Modifier.weight(1f)) { Text(track.first, color = Ink, fontWeight = FontWeight.SemiBold); Text(track.third, color = Forest, fontSize = 12.sp) }
+                }
+            }
+        }
+        Surface(color = Color.White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Repeat audio", color = Ink, fontWeight = FontWeight.SemiBold); Text(if(repeatEnabled) "Ulangi terus audio terpilih" else "Putar satu kali", color = Forest, fontSize = 12.sp) }; Switch(repeatEnabled, { repeatEnabled = it }) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Button(onClick = { playing = !playing; player.playWhenReady = playing }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text(if(playing) "Pause" else "Play") }; OutlinedButton(onClick = { playing = false; player.pause() }) { Text("Stop") } }
+    }
+}
+
 private fun parse(s: String): Long? = if(s.isBlank()) null else runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(s)?.time }.getOrNull()
 private fun fmt(t: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(t))
 private fun age(t: Long?): String { if(t == null) return "Umur belum diketahui"; val m = ((System.currentTimeMillis()-t)/86400000/30).coerceAtLeast(0); return if(m>=12) "Umur " + (m/12) + " tahun " + (m%12) + " bulan" else "Umur " + m + " bulan" }
