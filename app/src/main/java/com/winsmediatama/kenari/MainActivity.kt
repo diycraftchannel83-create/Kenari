@@ -17,7 +17,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -175,28 +177,112 @@ private fun KenariApp(onShowInterstitial: () -> Unit) {
 
 @Composable
 private fun Home(birds: List<BirdEntity>, modifier: Modifier, add: () -> Unit, go: (Int) -> Unit) {
-    Column(modifier.fillMaxSize().background(Ivory).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(8.dp))
+    Column(modifier.fillMaxSize().background(Ivory).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("KENARI TASIKMALAYA", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold); Text("Selamat datang, Breeder", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text("Koleksi disimpan offline", color = Forest, fontSize = 13.sp) }
-            Surface(color = Forest, shape = RoundedCornerShape(14.dp), modifier = Modifier.size(48.dp)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Pets, null, tint = Gold) } }
-        }
-        Surface(color = Forest, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("RINGKASAN KOLEKSI", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text(birds.size.toString() + " kenari terdaftar", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CountChip("Jantan", birds.count { it.sex == "Jantan" }); CountChip("Betina", birds.count { it.sex == "Betina" }); CountChip("Unknown", birds.count { it.sex == "Belum diketahui" }) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("KENARI TASIKMALAYA", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                Text("Selamat datang, Breeder 👋", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Icon(Icons.Default.CloudOff, null, tint = Forest, modifier = Modifier.size(14.dp))
+                    Text("Data tersimpan offline", color = Forest, fontSize = 12.sp)
+                }
+            }
+            Surface(color = Forest, shape = RoundedCornerShape(18.dp), modifier = Modifier.size(54.dp)) {
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Pets, null, tint = Gold, modifier = Modifier.size(28.dp)) }
             }
         }
-        Text("Akses cepat", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Tile("Tambah Kenari", Icons.Default.AddCircle, Modifier.weight(1f), add); Tile("Database", Icons.Default.Pets, Modifier.weight(1f)) { go(1) } }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Tile("Geneologi", Icons.Default.AccountTree, Modifier.weight(1f)) { go(2) }; Tile("Breeding", Icons.Default.Favorite, Modifier.weight(1f)) { go(3) } }
-        Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) { Column(Modifier.padding(16.dp)) { Text(if(birds.isEmpty()) "Mulai membangun silsilah" else "Data koleksi tersimpan", color = Forest, fontWeight = FontWeight.Bold); Text(if(birds.isEmpty()) "Tambah profil, foto, ring, dan pilih indukan dari koleksi." else birds.size.toString() + " profil kenari sudah tersimpan di perangkat.", color = Forest, fontSize = 13.sp) } }
+        Surface(color = Forest, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("RINGKASAN KOLEKSI", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
+                        Text("${birds.size} Kenari", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Burung terdaftar dalam database", color = Color.White.copy(alpha = .72f), fontSize = 12.sp)
+                    }
+                    Surface(color = Color.White.copy(alpha = .09f), shape = RoundedCornerShape(16.dp)) {
+                        Icon(Icons.Default.Pets, null, tint = Gold, modifier = Modifier.padding(14.dp).size(30.dp))
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CountChip("Jantan", birds.count { it.sex == "Jantan" }, Modifier.weight(1f))
+                    CountChip("Betina", birds.count { it.sex == "Betina" }, Modifier.weight(1f))
+                    CountChip("Belum diketahui", birds.count { it.sex == "Belum diketahui" }, Modifier.weight(1f))
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Akses cepat", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = { go(1) }) { Text("Lihat database", color = Forest) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile("Tambah Kenari", Icons.Default.AddCircle, "Registrasi burung", Modifier.weight(1f), add)
+            Tile("Database", Icons.Default.Pets, "Lihat koleksi", Modifier.weight(1f)) { go(1) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile("Geneologi", Icons.Default.AccountTree, "Riwayat keturunan", Modifier.weight(1f)) { go(2) }
+            Tile("Breeding", Icons.Default.Favorite, "Pasangan & jadwal", Modifier.weight(1f)) { go(3) }
+        }
+        Surface(color = Color.White, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(color = Color(0xFFE5F0E7), shape = RoundedCornerShape(12.dp)) {
+                    Icon(Icons.Default.Shield, null, tint = Forest, modifier = Modifier.padding(11.dp).size(24.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Data koleksi tersimpan", color = Forest, fontWeight = FontWeight.Bold)
+                    Text("${birds.size} profil kenari tersimpan di perangkat.", color = Forest, fontSize = 12.sp)
+                }
+                Surface(color = Color(0xFFE5F0E7), shape = RoundedCornerShape(50)) {
+                    Text("Offline", color = Forest, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
+                }
+            }
+        }
+        Surface(color = Color.White, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Aktivitas terbaru", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Icon(Icons.Default.History, null, tint = Forest)
+                }
+                val recent = birds.sortedByDescending { it.createdAt }.take(3)
+                if (recent.isEmpty()) Text("Belum ada aktivitas. Tambahkan kenari pertama Anda untuk mulai membangun koleksi.", color = Forest, fontSize = 12.sp)
+                else recent.forEachIndexed { index, bird ->
+                    if (index > 0) Divider(color = Ivory)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(color = Color(0xFFE5F0E7), shape = RoundedCornerShape(12.dp)) {
+                            Icon(Icons.Default.Pets, null, tint = Forest, modifier = Modifier.padding(10.dp).size(20.dp))
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(bird.name.ifBlank { "Kenari ${bird.ringId}" }, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text("Ring ${bird.ringId} • ${bird.sex}", color = Forest, fontSize = 11.sp)
+                        }
+                        Text("Profil", color = Forest, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
     }
 }
-@Composable private fun CountChip(label: String, count: Int) { Surface(color = Color.White.copy(.12f), shape = RoundedCornerShape(10.dp)) { Column(Modifier.padding(9.dp)) { Text(count.toString(), color = Color.White, fontWeight = FontWeight.Bold); Text(label, color = Color.White, fontSize = 10.sp) } } }
-@Composable private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, mod: Modifier = Modifier, click: () -> Unit) { Surface(onClick = click, modifier = mod, color = Color.White, shape = RoundedCornerShape(16.dp)) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Icon(icon, label, tint = Forest, modifier = Modifier.size(26.dp)); Text(label, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) } } }
-
+@Composable
+private fun CountChip(label: String, count: Int, modifier: Modifier = Modifier) {
+    Surface(color = Color.White.copy(alpha = .10f), shape = RoundedCornerShape(12.dp), modifier = modifier) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(count.toString(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text(label, color = Color.White.copy(alpha = .85f), fontSize = 10.sp, maxLines = 1)
+        }
+    }
+}
+@Composable
+private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, subtitle: String, mod: Modifier = Modifier, click: () -> Unit) {
+    Surface(onClick = click, modifier = mod, color = Color.White, shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Surface(color = Color(0xFFE7EFE8), shape = RoundedCornerShape(12.dp)) {
+                Icon(icon, label, tint = Forest, modifier = Modifier.padding(10.dp).size(24.dp))
+            }
+            Text(label, color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(subtitle, color = Forest.copy(alpha = .8f), fontSize = 10.sp, maxLines = 1)
+        }
+    }
+}
 @Composable
 private fun BirdList(birds: List<BirdEntity>, modifier: Modifier, edit: (BirdEntity) -> Unit, delete: (BirdEntity) -> Unit) {
     var query by remember { mutableStateOf("") }
