@@ -248,7 +248,7 @@ private fun Home(birds: List<BirdEntity>, modifier: Modifier, add: () -> Unit, g
                     if (index > 0) Divider(color = Ivory)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                            if (bird.photoUri.isNotBlank()) {
+                            if (!bird.photoUri.isNullOrBlank()) {
                                 AsyncImage(model = bird.photoUri, contentDescription = "Foto ${bird.name}", modifier = Modifier.size(44.dp), contentScale = ContentScale.Crop)
                             } else {
                                 MaleCanaryIcon(Modifier.size(36.dp), Forest)
